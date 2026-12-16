@@ -9,8 +9,8 @@ import { reducedMotion, type Metals } from '../shared';
 import { posterTexture } from '../posters';
 import { player, setPlayer } from '../player';
 
-const W = 560, H = 400;
-const SW = 3.3, SH = 2.36;
+const W = 560, H = 424;
+const SW = 3.3, SH = 2.5;
 const CR = 54;
 const BARS = ['#c8c8c8', '#c8c800', '#00c8c8', '#00c800', '#c800c8', '#c80000', '#0000c8'];
 
@@ -99,22 +99,22 @@ export function Crt({ m }: { m: Metals }) {
 
   return (
     <group ref={root}>
-      <group position={[0, -0.55, 0]}>
+      <group position={[0, -0.25, 0]}>
         {/* cabinet */}
-        <RoundedBox args={[3.72, 3.1, 0.62]} radius={0.2} smoothness={12} material={m.plastic} position={[0, 0, 0]} />
-        <RoundedBox args={[3.68, 0.06, 0.64]} radius={0.03} smoothness={6} material={m.steel} position={[0, -0.93, 0.0]} />
+        <RoundedBox args={[3.72, 3.2, 0.62]} radius={0.2} smoothness={12} material={m.plastic} position={[0, 0, 0]} />
+        <RoundedBox args={[3.68, 0.06, 0.64]} radius={0.03} smoothness={6} material={m.steel} position={[0, -0.98, 0.0]} />
         <RoundedBox args={[3.0, 2.5, 0.9]} radius={0.28} smoothness={12} material={m.plastic} position={[0, 0.05, -0.7]} />
         <RoundedBox args={[1.9, 1.6, 0.8]} radius={0.3} smoothness={12} material={m.plastic} position={[0, 0.0, -1.35]} />
-        {[-0.6, -0.3, 0, 0.3, 0.6].map((x) => (<mesh key={x} position={[x, 1.32, -0.7]} material={m.steel}><boxGeometry args={[0.1, 0.03, 0.6]} /></mesh>))}
+        {[-0.6, -0.3, 0, 0.3, 0.6].map((x) => (<mesh key={x} position={[x, 1.36, -0.7]} material={m.steel}><boxGeometry args={[0.1, 0.03, 0.6]} /></mesh>))}
         {/* screen surround */}
-        <group position={[0, 0.3, 0.3]}>
+        <group position={[0, 0.33, 0.3]}>
           <mesh geometry={frame} material={m.bezel} position={[0, 0, -0.02]} />
           <mesh position={[0, 0, 0.06]} geometry={geo} material={screenMat} />
           <mesh position={[0, 0, 0.065]} geometry={geo} material={glassMat} />
           <mesh position={[0, 0, 0.1]} onClick={toggle} onPointerOver={on} onPointerOut={off} visible={false}><planeGeometry args={[SW, SH]} /><meshBasicMaterial /></mesh>
         </group>
         {/* lower control strip */}
-        <group position={[0, -1.24, 0.33]}>
+        <group position={[0, -1.3, 0.33]}>
           {Array.from({ length: 12 }, (_, i) => (<mesh key={i} position={[-1.5 + i * 0.07, 0, 0]} material={m.bezel}><boxGeometry args={[0.03, 0.3, 0.02]} /></mesh>))}
           <RoundedBox args={[0.9, 0.2, 0.04]} radius={0.03} smoothness={6} material={m.gold} position={[0, 0.02, 0]} />
           <mesh position={[0.7, 0.0, 0.0]} material={led}><sphereGeometry args={[0.04, 32, 16]} /></mesh>
@@ -128,15 +128,15 @@ export function Crt({ m }: { m: Metals }) {
           </group>
         </group>
         {/* stand */}
-        <mesh position={[0, -1.66, -0.3]} material={m.gun}><cylinderGeometry args={[0.28, 0.34, 0.2, 96]} /></mesh>
-        <mesh position={[0, -1.8, -0.3]} material={m.bezel}><cylinderGeometry args={[1.0, 1.1, 0.1, 128]} /></mesh>
+        <mesh position={[0, -1.7, -0.3]} material={m.gun}><cylinderGeometry args={[0.28, 0.34, 0.16, 96]} /></mesh>
+        <mesh position={[0, -1.82, -0.3]} material={m.bezel}><cylinderGeometry args={[0.85, 0.95, 0.1, 128]} /></mesh>
         {/* rabbit ears */}
-        <group ref={ears} position={[0, 1.55, -0.4]}>
+        <group ref={ears} position={[0, 1.6, -0.4]}>
           <mesh material={m.chrome}><sphereGeometry args={[0.2, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
           {[-1, 1].map((d) => (
             <group key={d} rotation={[0, 0, -d * 0.62]}>
-              <mesh position={[0, 0.55, 0]} material={m.chrome}><cylinderGeometry args={[0.018, 0.026, 1.1, 24]} /></mesh>
-              <mesh position={[0, 1.12, 0]} material={m.gold}><sphereGeometry args={[0.05, 24, 16]} /></mesh>
+              <mesh position={[0, 0.4, 0]} material={m.chrome}><cylinderGeometry args={[0.018, 0.026, 0.8, 24]} /></mesh>
+              <mesh position={[0, 0.82, 0]} material={m.gold}><sphereGeometry args={[0.05, 24, 16]} /></mesh>
             </group>
           ))}
         </group>

@@ -454,12 +454,27 @@ html[data-bg] .bg::after { background: radial-gradient(ellipse at 50% 45%, rgba(
 
 /* fit the hero (CRT + VCR deck) inside the first screen */
 .hero { padding-block: 2px 0; }
-.stage-slot.player { min-height: clamp(300px, calc(100svh - var(--head-h) - 250px), 660px); }
+/* player slot: tall enough that the TV (incl. stand) never reaches the deck below */
+.stage-slot.player { min-height: clamp(300px, calc(100svh - var(--head-h) - 214px), 700px); margin-bottom: 6px; }
 @media (max-width: 860px) {
-  .stage-slot.player { min-height: clamp(300px, calc(100svh - var(--head-h) - 262px), 118vw); }
+  .stage-slot.player { min-height: clamp(300px, calc(100svh - var(--head-h) - 240px), 124vw); }
   .cinema { grid-template-rows: clamp(130px, 24vw, 190px) auto; }
   .lcd .meta:first-child { display: none; }
   .lcd { padding: 5px 10px; } .lcd strong { font-size: .92rem; } .lcd-row { margin-top: 0; }
   .vbtn { min-height: 36px; } .vcr .pick button { height: 32px; min-height: 32px; }
   .vcr-btns { gap: 5px; }
 }
+
+/* ---------- living curtain background: shimmering spotlight, drifting dust, folding drapes ---------- */
+html[data-bg='1'] .bg i:nth-child(3) { animation: spot-shimmer 5.5s ease-in-out infinite alternate; transform-origin: 50% 0; }
+html[data-bg='1'] .bg i:nth-child(3)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 200%; background: radial-gradient(circle, rgba(255, 238, 200, .8) 0 1.2px, transparent 2px) 0 0 / 83px 97px, radial-gradient(circle, rgba(255, 238, 200, .55) 0 1px, transparent 1.8px) 31px 47px / 131px 149px; animation: dust 40s linear infinite; opacity: .55; }
+html[data-bg='1'] .bg i:nth-child(3)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 240, 210, .16) 48%, transparent 66%); animation: sweep 9s ease-in-out infinite alternate; }
+@keyframes spot-shimmer { 0% { opacity: .72; transform: translateX(-50%) skewX(-1.6deg); } 50% { opacity: 1; } 100% { opacity: .85; transform: translateX(-50%) skewX(1.6deg); } }
+@keyframes dust { to { transform: translateY(-50%); } }
+@keyframes sweep { from { transform: translateX(-26%); } to { transform: translateX(26%); } }
+html[data-bg='1'] .bg i:nth-child(1), html[data-bg='1'] .bg i:nth-child(2) { overflow: hidden; }
+html[data-bg='1'] .bg i:nth-child(1)::before, html[data-bg='1'] .bg i:nth-child(2)::before { content: ''; position: absolute; top: 0; bottom: 0; left: -30px; right: -30px; background: repeating-linear-gradient(90deg, rgba(255, 110, 125, .2) 0 5px, transparent 5px 24px, rgba(0, 0, 0, .38) 24px 32px, transparent 32px 52px); animation: fold-a 6.5s ease-in-out infinite alternate; }
+html[data-bg='1'] .bg i:nth-child(1)::after, html[data-bg='1'] .bg i:nth-child(2)::after { content: ''; position: absolute; top: 0; bottom: 0; left: -30px; right: -30px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .3) 0 7px, transparent 7px 41px, rgba(255, 90, 110, .14) 41px 47px, transparent 47px 71px); animation: fold-b 9.5s ease-in-out infinite alternate; }
+@keyframes fold-a { from { transform: translateX(-18px); } to { transform: translateX(18px); } }
+@keyframes fold-b { from { transform: translateX(16px) scaleX(1.03); } to { transform: translateX(-16px) scaleX(.97); } }
+@media (prefers-reduced-motion: reduce) { html[data-bg='1'] .bg *, html[data-bg='1'] .bg *::before, html[data-bg='1'] .bg *::after { animation: none !important; } }

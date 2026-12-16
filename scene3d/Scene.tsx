@@ -35,7 +35,7 @@ function World() {
         <Lightformer form="rect" intensity={3} position={[0, -5, 3]} scale={[14, 2, 1]} rotation-x={-Math.PI / 2.4} color="#ff8ae0" />
       </Environment>
       <directionalLight position={[3, 5, 6]} intensity={0.6} />
-      <Slot id="player" k={(a) => (a < 1.15 ? 0.25 : 0.215)}>{() => <Crt m={m} />}</Slot>
+      <Slot id="player" k={(a) => (a < 1.15 ? 0.25 : 0.225)}>{() => <Crt m={m} />}</Slot>
       <Slot id="booth" k={BOOTH_K}>{(a) => <Booth m={m} aspect={a} />}</Slot>
       <Slot id="drum" k={0.235}>{() => <Drum m={m} />}</Slot>
       <Slot id="camera" k={0.3}>{() => <RetroCamera m={m} />}</Slot>
