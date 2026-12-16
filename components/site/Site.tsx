@@ -147,7 +147,7 @@ export function Site() {
                 {films.map((f, i) => (<button key={f.id} type="button" aria-pressed={i === p.index} onClick={() => setPlayer({ index: i, swap: p.swap + 1 })}>{pad2(f.number)}<span className="sr"> {f.title}</span></button>))}
               </div>
             </div>
-            <p className="hint">{ui.player}</p>
+            <p className="sr">{ui.player}</p>
           </div>
         </section>
 
@@ -170,7 +170,7 @@ export function Site() {
             <div>
               <h3 className="shelf-title">{ui.shelf.title}</h3>
               <ul className="reel-tags">
-                {films.map((f, i) => (
+                {films.slice(0, 3).map((f, i) => (
                   <li key={f.id}><button type="button" aria-pressed={p.loaded === i} onClick={() => { if (p.loaded !== i) setPlayer({ loaded: i }); }}>{pad2(f.number)} · {f.title}</button></li>
                 ))}
               </ul>

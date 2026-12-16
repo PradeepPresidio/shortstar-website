@@ -22,7 +22,9 @@ export function watchLayout() {
   ro.observe(document.body);
   window.addEventListener('resize', q);
   window.addEventListener('load', q);
+  document.addEventListener('transitionend', q, true);
+  document.addEventListener('animationend', q, true);
   document.fonts?.ready.then(q);
   q();
-  return () => { ro.disconnect(); window.removeEventListener('resize', q); window.removeEventListener('load', q); cancelAnimationFrame(raf); };
+  return () => { ro.disconnect(); window.removeEventListener('resize', q); window.removeEventListener('load', q); document.removeEventListener('transitionend', q, true); document.removeEventListener('animationend', q, true); cancelAnimationFrame(raf); };
 }

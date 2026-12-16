@@ -91,7 +91,7 @@ export function useRect(id: string) {
 }
 
 /** Positions a unit-height (−1..1) group over the [data-anchor=id] element. Offscreen slots are hidden and cost nothing. */
-export function Slot({ id, k = 0.5, children }: { id: string; k?: number; children: (aspect: number) => ReactNode }) {
+export function Slot({ id, k: kProp = 0.5, children }: { id: string; k?: number | ((aspect: number) => number); children: (aspect: number) => ReactNode }) {
   const g = useRef<THREE.Group>(null);
   const r = useRect(id);
   const { size } = useThree();
@@ -105,7 +105,7 @@ export function Slot({ id, k = 0.5, children }: { id: string; k?: number; childr
     grp.visible = Math.abs(cy) < vh / 2 + r.h * 0.6;
     if (!grp.visible) return;
     grp.position.set(cx * unit, cy * unit, 0);
-    grp.scale.setScalar(Math.min(r.h, r.w) * unit * k);
+    grp.scale.setScalar(Math.min(r.h, r.w) * unit * (typeof kProp === 'function' ? kProp(r.w / r.h) : kProp));
   });
   if (!r) return null;
   return <group ref={g} visible={false}>{children(r.w / r.h)}</group>;
