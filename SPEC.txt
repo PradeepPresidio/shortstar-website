@@ -1,0 +1,178 @@
+You are building, in ONE uninterrupted run, a complete production-ready website: "ShortStar: The Star Deck", an immersive, physically interactive 3D rebuild of https://shortstar.org/ (a home for independent short films). Do not stop to ask questions or wait for review. Make bold decisions, write them down in README.md, and keep going until the Definition of Done at the end is fully met.
+
+# 0. The bar
+
+This must push the graphical limits of the browser. Think award-winning WebGL experiences (Lusion, Active Theory, Igloo Inc, Bruno Simon), not a website with some effects. The visitor should want to play with it for minutes before they even read anything.
+
+- REAL OBJECTS, NOT JUST PARTICLES. Every chapter is built around solid, lit, reflective 3D objects the visitor can grab, spin, fling, stack, tug and break. Particles are seasoning only (never more than ~10% of what is on screen).
+- FLUIDS EVERYWHERE. A real-time GPU fluid simulation, liquid metal, liquid glass, water surfaces and ferrofluid are core materials of the world, and they react to the cursor, touch, device tilt, physics objects and the soundtrack.
+- CONSTANT MOTION. Objects swirl, orbit, rotate, wobble and settle with real physics and springs. Nothing just fades in. Everything enters with momentum and leaves with momentum.
+- INTUITIVE. Every object telegraphs what it does (hover glow, cursor label, subtle idle wobble that invites a grab). A first-time visitor on a phone must understand it within 5 seconds. A visible Deck (player controls) is always there as the plain route.
+- NEVER A TYPICAL WEBSITE. No top nav bar, no card grids, no footer strip, no ordinary scrolling page.
+- NOTHING LOST. Every link, filter, tag, film detail and form field of the current site still exists and works.
+
+# 1. The concept
+
+The site is a music player you play like a video game. Every film is a TRACK, every genre is a STATION, the whole site is one PLAYLIST. The visitor is a projectionist piloting a deck through a night sky where each short film is a star. The persistent "Deck" (transport controls) moves a global playhead; the camera flies through chapters along a spline.
+
+# 2. Hard constraints
+
+1. NO external assets exist and none will be supplied. Do not load any image, video, GLB/GLTF model, texture or audio file. Generate EVERYTHING in code:
+   - Geometry: three.js primitives, ExtrudeGeometry, LatheGeometry, TubeGeometry, RoundedBox, CSG-style booleans if useful, instancing, marching cubes (three/examples MarchingCubes) and raymarched SDFs.
+   - Lighting/reflections: drei <Environment> built from <Lightformer> panels (no HDR files), RoomEnvironment, contact shadows, accumulative/soft shadows, drei <Caustics> under glass and liquid.
+   - Surfaces: GLSL shaders (noise, fbm, curl noise, SDFs), CanvasTexture drawn at runtime, MeshPhysicalMaterial (clearcoat, iridescence, sheen, transmission), drei MeshTransmissionMaterial (chromatic aberration, thickness, distortion), MeshReflectorMaterial for wet floors.
+   - Posters: generated per film at runtime (shader + canvas typography): genre-specific palette, motif and title. They must look like art, not placeholders.
+   - Sound: synthesized live with the Web Audio API or Tone.js: generative ambient score (4-chord pad, filtered-noise rain, sub pulse) and physical UI sounds (glass clinks on collisions scaled by impact velocity, liquid blips, vinyl scratch with pitch from spin speed, whooshes, record button, success chime).
+   - Logo: SVG star mark + "ShortStar" wordmark written by you; also extruded as 3D geometry.
+   - Fonts: Google Fonts via next/font are allowed: a wide display face ("Unbounded" or "Syne"), a mono HUD face ("JetBrains Mono"), a body face ("Inter").
+2. Single source of truth: all copy, films, tags, nav items and form options live only in /content. 3D scenes and the accessible HTML mirror both render from it.
+3. One clock: camera, chapter timelines and HUD are driven by a global playhead store; physics and fluids run on their own fixed steps but read the playhead for chapter state.
+4. Works on every screen size from 360 px phones to 2560 px+ monitors, touch and mouse, portrait and landscape.
+5. Accessible and indexable: a semantic HTML mirror of all content under the canvas, real <button>/<form> elements for every control, full keyboard support, prefers-reduced-motion support, sound off until the user turns it on.
+6. TypeScript strict, no console errors, `npm run build` must pass.
+
+# 3. Tech stack
+
+Next.js (App Router, `output: 'export'`) + TypeScript, three, @react-three/fiber, @react-three/drei, @react-three/postprocessing (+ n8ao for ambient occlusion), @react-three/rapier (physics), gsap (+ ScrollTrigger), lenis, zustand, maath, @use-gesture/react, react-hook-form + zod, tone (optional). Dev/test: eslint, Playwright, @axe-core/playwright. Use the latest stable, mutually compatible versions. Render with WebGL2 using HalfFloat render targets (fall back to UnsignedByte where float textures are unsupported). Write GPU simulations as your own ping-pong render-target shader passes.
+
+# 4. Core engines (build these first, then reuse them in every chapter)
+
+A. GPU FLUID ENGINE (stable fluids, Navier-Stokes): velocity, pressure, divergence, curl and dye render targets; advection, vorticity confinement, Jacobi pressure solve (20 iterations high tier, 8 low), splats from cursor/touch velocity, from physics objects moving through it, and from audio bass hits. Outputs: (1) a luminous ink layer composited in the scene, (2) a velocity texture that other systems sample so 3D objects drift and spin in the currents, and (3) a refraction/displacement map for glass and post-processing. Resolution 256 sim / 1024 dye on high, 128 / 512 on medium, 64 / 256 on low.
+
+B. LIQUID METAL ENGINE: raymarched SDF metaballs (smooth-min unions) rendered as chrome/obsidian with environment reflections, fresnel and iridescence; blobs follow attractors, the cursor pulls tendrils out, blobs split and re-merge. Fallback on low tier: three MarchingCubes with MeshPhysicalMaterial.
+
+C. WATER SURFACE ENGINE: heightfield wave simulation on a GPU grid (ripples propagate, reflect, damp) with MeshReflectorMaterial-style reflections, refraction and caustics; disturbed by cursor, raindrops, and objects that hit it.
+
+D. FERROFLUID: a displaced high-resolution disc whose spikes rise toward the cursor (a magnet), pulse with audio, and settle with spring damping.
+
+E. PHYSICS PLAYGROUND (@react-three/rapier): every hero object is a rigid body. Pointer/touch grab attaches a spring joint so objects can be dragged, spun and thrown with inertia; release keeps momentum; collisions play sounds scaled by impact; objects settle back to "home" poses with soft springs after 6 s idle. On phones, device tilt (DeviceOrientation, asked after a tap on iOS) changes gravity. Cap active bodies per chapter (high 60, low 20).
+
+F. SOFT BODIES / CLOTH: a Verlet cloth solver (GPU or CPU on low tier) for fabric and paper that the user can tug, with wind from the fluid velocity field.
+
+G. SWIRL & ORBIT SYSTEM: a vortex field (curl noise + the fluid velocity) that any object group can be released into, so sets of objects swirl, orbit and tumble, then snap back into formation with springs. Used for transitions, search, shuffle and idle states.
+
+# 5. Content to preserve (copy verbatim)
+
+Fetch https://shortstar.org/ and copy every string verbatim into /content/site.ts and /content/films.ts. If the fetch fails, use this inventory as the minimum (read from the live site on 15 Dec 2026):
+
+- Nav: Logo (to #home), Discover (#discover), Genres (#genres), Our story (#about), For filmmakers, Get in touch (#contact); search (#film-search).
+- Hero: headline "Short films. Long-lasting stories."; intro copy about a whole world of cinema in less time; CTA "Explore short films" (to #discover); tags "Independent cinema", "Fresh perspectives", "Under 30 minutes".
+- Spotlight: "The Last Light", Drama, English, 18 min; link "Discover the story".
+- Discover: genre filter All, Drama, Sci-Fi, Romance, Thriller, Coming of Age. Films:
+  - Sand & Silence: Drama, Hindi, 16 min
+  - Echo: Sci-Fi, English, 22 min
+  - Almost Us: Romance, French, 14 min
+  - Floor Seven: Thriller, English, 12 min
+  - The Long Way Home: Coming of Age, Portuguese, 19 min
+  - Letters to Tomorrow: Drama, English, 24 min
+  - Note: these are illustrative titles and artwork; the streaming collection is coming soon.
+- Feature banners: "Other Worlds. Same Humanity." and "The Long Way Home, 19 min".
+- Mission: "For the love of the short story." + copy describing ShortStar as a home for short films and independent filmmakers; tags "Independent at heart", "Stories without borders", "Made for your moments"; CTA "Be part of our story" (to #contact).
+- Contact: "Your story deserves a little spotlight." + copy inviting filmmakers, film lovers and collaborators; filmmakers should include a private screener link. Form: Your name (text), Email address (email), "I'm here to…" (required select: Share my short film / Explore a collaboration / Ask a question), Your message (textarea), consent checkbox (ShortStar may use these details to reply; they won't be made public), submit "Send your message".
+- Footer: logo, short tagline, same nav links, © 2026 ShortStar.
+
+# 6. Chapters and their set pieces
+
+One persistent R3F scene; the camera travels a Catmull-Rom spline. Each chapter has a URL hash; hash changes and the back button move the camera. Between chapters, the current set piece is sucked into a fluid vortex (engines A + G) that unfurls into the next one.
+
+1. #home: TRACK 00, INTRO, "The Liquid Star"
+   - Night city street at the back (instanced low-poly buildings, shader-lit windows, neon signs on CanvasTexture), with rain falling into a real WATER SURFACE street (engine C): every raindrop and every cursor move makes ripples that reflect the neon.
+   - Center stage: the ShortStar star logo as LIQUID CHROME (engine B), slowly rotating and breathing. Hovering pulls tendrils toward the cursor; dragging stretches it; clicking bursts it into dozens of chrome droplets (rigid bodies) that splash into the water, then re-merge into the headline "Short films. Long-lasting stories." as extruded chrome letters that settle with springs.
+   - The three tags are glass capsules orbiting the star; grab and throw them, they come back into orbit.
+   - "Explore short films" = a big physical PLAY button (machined metal, gold rim light). Pressing it depresses with a click, the star drops like a needle into the water, a shockwave ripple spreads, and the camera dives through the surface into the next chapter.
+
+2. #spotlight: TRACK 01, NOW PLAYING, "The Turntable"
+   - A heavy, photoreal turntable (lathe platter, brushed-metal plinth, tonearm). The record is LIQUID OBSIDIAN: grooves are a shader, and its surface ripples like oil when touched.
+   - The user grabs the platter and spins it (angular momentum, friction decay); spinning scratches the score (pitch follows speed) and scrubs the 18-minute runtime waveform for "The Last Light".
+   - The tonearm is draggable; dropping it on the record "plays" the spotlight: the poster rises as a glass slab (MeshTransmissionMaterial) above the platter, rotating slowly, with caustics on the plinth.
+   - "Discover the story" opens the track-detail panel.
+
+3. #discover / #genres: TRACK 02, THE PLAYLIST, "The Aquarium"
+   - A vast zero-gravity aquarium of slowly swirling coloured fluid (engine A, full screen behind and around the objects).
+   - The six films are thick glass poster slabs floating in it as rigid bodies, drifting and rotating with the currents. Grab, fling, spin and stack them; they collide with glassy clinks and leave dye trails in the fluid.
+   - Genre filter = a large physical STATION TUNER dial (rotary knob with six detents, haptic tick per detent). Turning it changes the fluid colour to the genre's palette and creates a magnetic field that pulls matching slabs to the front in a tidy arc while non-matching slabs drift back and dim.
+   - Search ("tune-in", key "/") swirls all slabs into a vortex (engine G), then ejects the match to centre stage. Shuffle (S) does the same with a random film.
+   - Clicking or tapping a slab flips it over (physics flip) to reveal the track-detail panel on its back: title, genre, language, runtime, and the coming-soon note. Opening a film lights its star on the HUD star map.
+   - Phones: slabs arrange in a vertical swirl; swipe flings them; tilt pours the fluid.
+
+4. INTERLUDE A: "Other Worlds. Same Humanity."
+   - The camera passes through a liquid portal (a refractive water membrane) into space. Planets are glass orbs, each filled with its own swirling fluid world (a mini fluid shader inside a transmission sphere) and orbiting a central sun. Flick a planet to change its orbit; gravity wells bend the paths. Human silhouettes stand on a ring of liquid chrome. The banner line is set in huge 3D type that the planets orbit around.
+
+5. #about: TRACK 03, LINER NOTES, "The Gatefold"
+   - A giant album gatefold made of CLOTH (engine F) that unfolds in the wind; the user can tug its corners and it ripples. The mission copy "For the love of the short story." is printed on the inner sleeve (rendered with canvas typography on the cloth texture; the HTML mirror carries the real text).
+   - The three tags are heavy enamel medals tumbling in the air (rigid bodies). Dragging a medal into its slot on the sleeve "collects" it with a satisfying snap and a badge unlock.
+   - "Be part of our story" is a physical lever; pulling it flies to the Studio.
+
+6. INTERLUDE B: "The Long Way Home, 19 min"
+   - A road of light winding across an ocean of FERROFLUID (engine D) under a golden-hour shader sky. The ferrofluid spikes rise toward the cursor and pulse to the music; the camera glides along the road while the title floats as reflective 3D type.
+
+7. #contact: TRACK 04, SUBMIT A TRACK, "The Studio"
+   - A recording studio mixing desk with physical faders and knobs (rapier joints, haptic ticks) and two tape reels. The REAL HTML form is overlaid and styled as channel strips: fields as labelled channels, the select as a 3-position selector switch, consent as a toggle switch, submit as a red RECORD button.
+   - While the visitor types, coloured ink pours into a transparent glass tube on the desk (fluid filling up per character); VU meters bounce to keystrokes.
+   - On submit: the tape reels spin up, the ink condenses into a LIQUID GLASS ORB that launches into the sky and becomes a new star in the night (persisted in localStorage). Validation with zod; inline accessible errors. Submit to `process.env.NEXT_PUBLIC_FORM_ENDPOINT` (Formspree-compatible JSON POST); if unset, log the payload, show the success state, and document the variable in README.
+
+8. CREDITS
+   - End-of-album credits: footer content, © 2026 and nav links float on a dark liquid surface (engine C) and drift when stirred. A REPLAY button drains the liquid like a vortex and returns to Track 00.
+
+# 7. The Deck (persistent player UI)
+
+The Deck is a physical 3D object (machined aluminium with gold accents) docked at the bottom of the screen, with real pressable 3D buttons, mirrored by accessible HTML buttons on top of it.
+- Play/pause (Space): auto-tour through chapters (~8 s each).
+- Previous/next (←/→, horizontal swipe): jump chapters through the vortex transition.
+- Scrubber: a glowing fluid-filled tube spanning the deck; the liquid level is the playhead; chapter markers are labelled. Drag, wheel and vertical swipe scrub the camera. The liquid surface shows real audio waveform when sound is on.
+- Chapter dial: rotary knob listing Discover, Genres, Our story, For filmmakers, Get in touch (the old nav); keys 1–5.
+- Search (/), Shuffle (S), Volume/Mute (M), Settings (Esc): reduced motion, quality (auto/high/medium/low), "Classic view" link, keyboard shortcuts list, mini credits.
+- Phones: thumb-reach bottom dock (prev, play, next, dial); dial opens as a full-screen radial menu.
+
+# 8. Game layer and feel
+
+- HUD: top-left chapter name + track number in mono type; top-right a mini 3D star map of discovered films and collected medals.
+- Unlocks: all six films viewed = "Full Playlist" badge; all three medals = "Liner Notes" badge; progress in localStorage.
+- Boot loader: a projector warming up; a liquid-chrome droplet fills a star outline to show real progress; then "Press PLAY to start" (also unlocks audio if the user enables sound).
+- Easter egg: typing "action" drops a physical clapperboard from the sky that snaps shut and triggers a director's-cut camera path.
+- Custom cursor: a small liquid-glass lens that refracts the scene behind it, stretches with velocity, and morphs into PLAY / GRAB / SPIN / OPEN labels. Hidden on touch; on touch, a ripple marks each tap.
+- Every interactive object: idle wobble invitation, hover rim-light + magnetic pull (80 px), squash-and-stretch on grab, impact sounds, `navigator.vibrate(8)` on supported phones.
+
+# 9. Look
+
+Palette: night navy #05060F to violet #1B1035, projector gold #FFC56B for interactive elements, HUD cyan #5CE1E6; per-genre fluid palettes (Drama amber/crimson, Sci-Fi cyan/magenta, Romance rose/peach, Thriller acid green/black, Coming of Age gold/sky blue). Materials: liquid chrome, obsidian, liquid glass with chromatic dispersion, brushed metal, enamel, cloth, water. Post-processing: N8AO ambient occlusion, bloom (selective on gold and emissive), depth of field on the grabbed or active object, motion blur feel at high camera speed, chromatic aberration at speed, film grain, vignette, tone mapping AgX or ACES.
+
+# 10. Responsive, performance, accessibility, fallbacks
+
+- Breakpoints: phone 360–767 (portrait first, wider FOV, reframed camera paths), tablet 768–1023, laptop 1024–1439, desktop 1440+, ultra-wide 2560+ (letterbox at 21:9, DPR cap 1.5). Use clamp() for Deck/HUD sizing.
+- Quality tiers (auto via drei PerformanceMonitor + a GPU benchmark during the loader): high = full fluid res, raymarched liquid metal, caustics, cloth on GPU, 60 bodies; medium = halved sims, no caustics; low = minimal fluid, marching-cubes metal, 20 bodies, no AO/DOF. Targets: 60 fps on a recent laptop, 30+ fps on a mid-range phone. Keep draw calls under ~200 with instancing.
+- Only the current and next chapter are alive; dispose geometry, render targets and bodies two chapters behind. Pause rendering when the tab is hidden.
+- prefers-reduced-motion: camera travel becomes cross-fades; no auto-tour, no shake; fluids slow to a calm drift; physics objects stay put unless grabbed.
+- Contrast ≥ 4.5:1 for all text, including HUD over the scene.
+- No WebGL2, deviceMemory ≤ 2 or Save-Data → /classic: a styled, cinematic 2D version (CSS gradients, CSS parallax, SVG posters, a lightweight 2D canvas fluid) with 100% of the content and the working form. "Classic view" link in the loader and Settings. <noscript> mirrors /classic.
+- SEO: metadata, Open Graph tags, an OG image generated at build time (next/og), sitemap.xml, robots.txt.
+
+# 11. Project structure
+
+app/ (layout.tsx, page.tsx, classic/page.tsx), content/ (site.ts, films.ts), engines/ (fluid/, liquidMetal/, water/, ferrofluid/, physics/, cloth/, swirl/), scene/ (Experience.tsx, camera/, chapters/, posters/, shaders/, post/), components/ (deck/, hud/, form/, accessible/, loader/, cursor/), store/playhead.ts, audio/ (engine.ts, score.ts, sfx.ts), tests/, README.md.
+
+# 12. Build order (all in this one run, no stopping)
+
+1. Scaffold the project and install dependencies.
+2. Fetch the live site and write /content verbatim.
+3. Build the semantic HTML mirror and /classic with the working form.
+4. Build the playhead store, input handling, URL hash sync and the Deck.
+5. Build the seven engines in section 4 with a hidden /lab route that shows each engine alone with sliders, and get each one looking stunning before moving on.
+6. Build every chapter set piece in section 6 from those engines, plus the vortex transitions.
+7. Add audio (score, physical SFX, audio reactivity), cursor, haptics, HUD, badges, easter egg, loader.
+8. Quality tiers and the responsive pass for every breakpoint.
+9. Self-verify (section 13). Fix everything that fails and re-run until it passes.
+10. Write README.md: how to run, the form env variable, controls and shortcuts, design decisions, and a checklist mapping every item in section 5 to where it lives.
+
+# 13. Definition of Done (verify yourself before finishing)
+
+- `npm run build` and `npm run lint` pass with zero errors; TypeScript strict passes.
+- Playwright: load the site at 375×812, 768×1024, 1440×900 and 2560×1080; step the playhead to each chapter and capture screenshots (run a few frames so sims have content); confirm no console errors and no WebGL errors; look at every screenshot and confirm each chapter shows its solid objects and fluids, and nothing overlaps or is cut off.
+- Playwright: simulate pointer drags on at least one physics object, the platter, the tuner dial and a cloth corner, and confirm state changes; every Deck control, keyboard shortcut, search, shuffle, track detail, hash navigation and back button work.
+- Playwright: the form validates, shows errors accessibly, and submits (mock the endpoint).
+- axe-core reports no serious or critical violations on / and /classic.
+- A test checks the HTML mirror and /classic for every string in /content.
+- No file in the repo or network request loads an image, model, texture or audio file (fonts excepted).
+- It never looks like a typical website, and particles are never the main event.
+
+When done, print a short summary: what was built, how to run it, and anything you decided on your own.

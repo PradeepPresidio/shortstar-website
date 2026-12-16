@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+shots
+test-results
+playwright-report
+tsconfig.tsbuildinfo
+_archive
+.env*
+.DS_Store

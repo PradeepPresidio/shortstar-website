@@ -1,0 +1,21 @@
+// Dev helper: node tests/tools/shot.mjs <hash> <w> <h> <waitMs> <out.png> [quality] [reduced]
+import { chromium } from '@playwright/test';
+const [hash = 'home', w = '1440', h = '900', wait = '4000', out = 'shots/x.png', quality = 'low', reduced = '0'] = process.argv.slice(2);
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await browser.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1, hasTouch: +w < 800 });
+await ctx.addInitScript(([q, r]) => { localStorage.setItem('shortstar-deck-v1', JSON.stringify({ quality: q, reducedMotion: r === '1', viewed: [], medals: [], stars: [] })); }, [quality, reduced]);
+const page = await ctx.newPage();
+const logs = [];
+page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) logs.push(`[${m.type()}] ${m.text().slice(0, 300)}`); });
+page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message.slice(0, 400)));
+await page.goto(`http://localhost:3100/#${hash}`);
+await page.waitForFunction(() => !document.querySelector('.start-btn')?.hasAttribute('disabled'), null, { timeout: 120000 }).catch(() => logs.push('[timeout] loader never finished'));
+await page.click('.start-btn').catch(() => {});
+await page.mouse.move(+w * 0.9, +h * 0.1);
+await page.waitForTimeout(+wait);
+await page.screenshot({ path: out });
+const seen = new Map(); for (const l of logs) seen.set(l, (seen.get(l) ?? 0) + 1);
+const ignore = /GPU stall|THREE.Clock|deprecated parameters|cloned via cloneUniforms/;
+const out2 = [...seen].filter(([l]) => !ignore.test(l)).map(([l, n]) => (n > 1 ? `${l}  (x${n})` : l));
+console.log(out2.length ? out2.join('\n') : 'no console errors');
+await browser.close();
