@@ -52,7 +52,7 @@ export function Projector({ m }: { m: Metals }) {
         <mesh key={i} position={[x * 0.8, -1.05, z * 0.7]} rotation={[z * 0.25, 0, -x * 0.2]} material={m.steel}><cylinderGeometry args={[0.04, 0.05, 1.3, 10]} /></mesh>
       ))}
       <mesh visible={false} onClick={toggle} onPointerOver={hand} onPointerOut={unhand}>
-        <boxGeometry args={[3.4, 2.6, 1.4]} />
+        <boxGeometry args={[2.6, 1.8, 1.1]} />
         <meshBasicMaterial />
       </mesh>
     </group>
@@ -224,7 +224,7 @@ export function Clapper({ m }: { m: Metals }) {
   });
   const clap = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); const s = S.current; s.open = 0.6; setPlayer({ clap: player().clap + 1, take: (player().take % 9) + 1 }); };
   return (
-    <group ref={root}>
+    <group position={[0, -0.25, 0]}><group ref={root}>
       <RoundedBox args={[2.6, 1.8, 0.14]} radius={0.04} smoothness={3} position={[0, -0.35, 0]} material={m.dark} />
       <mesh position={[0, -0.35, 0.075]}><planeGeometry args={[2.45, 1.7]} /><meshBasicMaterial map={board.t} toneMapped={false} /></mesh>
       {/* fixed bar */}
@@ -239,6 +239,6 @@ export function Clapper({ m }: { m: Metals }) {
       </group>
       <mesh position={[-1.3, 0.88, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.gold}><cylinderGeometry args={[0.07, 0.07, 0.22, 14]} /></mesh>
       <mesh visible={false} onClick={clap} onPointerOver={hand} onPointerOut={unhand}><boxGeometry args={[2.8, 2.4, 0.8]} /><meshBasicMaterial /></mesh>
-    </group>
+    </group></group>
   );
 }

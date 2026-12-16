@@ -5,13 +5,15 @@ import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import { watchLayout } from './rects';
-import { CAM_Z, FOV, Slot, useMetals } from './shared';
+import { CAM_Z, FOV, Slot, uiBlocked, useMetals } from './shared';
 import { preloadPosters } from './posters';
 import { Turntable } from './pieces/Turntable';
 import { Projector, Drum, RetroCamera, BigReel, Clapper } from './pieces/Props';
+import { Tape, TAPE_K } from './pieces/Tape';
 
 function Rig() {
-  const { gl } = useThree();
+  const { gl, events } = useThree();
+  useEffect(() => { events.filter = (items) => (uiBlocked() ? [] : items); }, [events]);
   useEffect(() => watchLayout(), []);
   useEffect(() => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.15; }, [gl]);
   return null;
@@ -37,7 +39,8 @@ function World() {
       <Slot id="drum" k={0.235}>{() => <Drum m={m} />}</Slot>
       <Slot id="camera" k={0.3}>{() => <RetroCamera m={m} />}</Slot>
       <Slot id="reel" k={0.36}>{() => <BigReel m={m} />}</Slot>
-      <Slot id="clapper" k={0.3}>{() => <Clapper m={m} />}</Slot>
+      <Slot id="tape" k={TAPE_K}>{(aspect) => <Tape m={m} aspect={aspect} />}</Slot>
+      <Slot id="clapper" k={0.22}>{() => <Clapper m={m} />}</Slot>
     </>
   );
 }

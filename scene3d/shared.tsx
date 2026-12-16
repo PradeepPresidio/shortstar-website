@@ -5,6 +5,15 @@ import * as THREE from 'three';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { rects, onRects } from './rects';
 
+let blocked = false;
+/** True while the pointer is over real page UI, so clicks on buttons never fall through to 3D objects behind them. */
+export const uiBlocked = () => blocked;
+if (typeof window !== 'undefined') {
+  for (const t of ['pointermove', 'pointerdown', 'pointerup', 'click']) {
+    window.addEventListener(t, (e) => { blocked = !!(e.target as Element | null)?.closest?.('button,a,input,select,textarea,label,header,.modal,.screen-wrap,.deckbar,.tape-bar'); }, true);
+  }
+}
+
 export const CAM_Z = 12;
 export const FOV = 35;
 export const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -24,6 +33,7 @@ export function useMetals() {
       glass: new THREE.MeshStandardMaterial({ color: '#0b1620', metalness: 1, roughness: 0.02, envMapIntensity: 2.2 }),
       cyan: mk('#7fdcec', 0.12),
       red: mk('#ff4d5e', 0.25, 0.6),
+      tapeBase: mk('#2a2c3a', 0.22, 0.65),
     };
   }, []);
   useEffect(() => () => Object.values(m).forEach((x) => x.dispose()), [m]);

@@ -292,7 +292,7 @@ export const ui = {
   drum: 'Drag the film drum to spin it. Tap a frame to open the film.',
   projector: 'Tap the projector to roll the film, tap again to stop.',
   screen: { idle: 'Press play to roll the reel', play: 'Roll film', stop: 'Cut', reel: 'Reel' },
-  tape: { title: 'Tape viewer', rewind: 'Rewind', play: 'Play', pause: 'Pause', fast: 'Fast forward', hint: 'Drag the tape to scrub it, or use the controls.' },
+  tape: { title: 'Tape viewer', rewind: 'Rewind', play: 'Play', pause: 'Pause', fast: 'Fast forward', hint: 'Tap the tape to pause or play. Drag it to scrub.' },
   camera: 'Press the red shutter button.',
   clapper: 'Tap the clapperboard. Action!',
   reel: 'Give the reel a spin.',

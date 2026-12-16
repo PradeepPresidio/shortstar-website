@@ -112,22 +112,31 @@ export function Site() {
           </div>
           <div className="player-wrap" data-reveal>
             <div className="stage-slot player" data-anchor="player" aria-hidden="true" />
-            <div className="deckbar" role="group" aria-label={ui.player}>
-              <div className="np">
-                <span className="meta">{deck.turntable.nowPlaying} · {pad2(film.number)}</span>
-                <strong>{film.title}</strong>
-                <span className="meta">{film.genre} · {film.language} · {film.runtimeMin} min</span>
+            <div className="deckbar vcr" role="group" aria-label={ui.player}>
+              <div className="vcr-top" aria-hidden="true"><span>SHORT STAR</span><span className="hifi">HI-FI STEREO</span><b>VHS</b></div>
+              <div className="vcr-face">
+                <div className="vcr-slot" aria-hidden="true">
+                  <div className="cass" data-on={p.needle}>
+                    <span className="cass-label">{pad2(film.number)}A · {film.title}</span>
+                    <span className="cass-win"><i className="spool" /><i className="spool" /></span>
+                  </div>
+                </div>
+                <div className="np lcd">
+                  <span className="meta">{deck.turntable.nowPlaying} · {pad2(film.number)}</span>
+                  <strong>{film.title}</strong>
+                  <span className="meta">{film.genre} · {film.language} · {film.runtimeMin} min</span>
+                  <span className="lcd-row"><span className="rec" data-on={p.needle}>{p.needle ? '▶ PLAY' : '■ STOP'}</span><Equalizer on={p.needle} /></span>
+                </div>
               </div>
-              <Equalizer on={p.needle} />
-              <div className="ctl">
-                <button type="button" className="icon-btn" onClick={() => step(-1)} aria-label={discover.previousLabel}>◀</button>
-                <button type="button" className="btn small" aria-pressed={p.needle} onClick={() => setPlayer({ needle: !p.needle })}>{p.needle ? deck.needleUp : deck.needleDown}</button>
-                <button type="button" className="icon-btn" onClick={() => step(1)} aria-label={discover.nextLabel}>▶</button>
+              <div className="vcr-btns">
+                <button type="button" className="vbtn" onClick={() => step(-1)} aria-label={discover.previousLabel}>◀◀</button>
+                <button type="button" className="vbtn wide" aria-pressed={p.needle} onClick={() => setPlayer({ needle: !p.needle })}>{p.needle ? deck.needleUp : deck.needleDown}</button>
+                <button type="button" className="vbtn" onClick={() => step(1)} aria-label={discover.nextLabel}>▶▶</button>
+                <button type="button" className="vbtn eject" onClick={() => setOpen(film)}>{spotlight.cta}</button>
               </div>
               <div className="pick" role="group" aria-label={discover.collectionTitle}>
-                {films.map((f, i) => (<button key={f.id} type="button" aria-pressed={i === p.index} onClick={() => setPlayer({ index: i, swap: p.swap + 1 })}>{pad2(f.number)}</button>))}
+                {films.map((f, i) => (<button key={f.id} type="button" aria-pressed={i === p.index} onClick={() => setPlayer({ index: i, swap: p.swap + 1 })}>{pad2(f.number)}<span className="sr"> {f.title}</span></button>))}
               </div>
-              <button type="button" className="btn ghost small" onClick={() => setOpen(film)}>{spotlight.cta}</button>
             </div>
             <p className="hint">{ui.player}</p>
           </div>
@@ -152,7 +161,7 @@ export function Site() {
           <div data-reveal><ProjectorScreen /></div>
         </section>
 
-        <TapeViewer onOpen={setOpen} />
+        <TapeViewer />
 
         <section id="discover" className="wrap" aria-labelledby="disc-h">
           <div className="sec-head" data-reveal>
