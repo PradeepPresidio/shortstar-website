@@ -83,6 +83,13 @@ export function Site() {
     return () => io.disconnect();
   }, []);
 
+  // while the VCR is playing, the CRT moves on to the next preview every few seconds
+  useEffect(() => {
+    if (!p.needle) return;
+    const t = setTimeout(() => setPlayer({ index: (p.index + 1) % films.length, swap: p.swap + 1 }), 5200);
+    return () => clearTimeout(t);
+  }, [p.needle, p.index, p.swap]);
+
   const step = (d: number) => setPlayer({ index: (p.index + d + films.length) % films.length, swap: p.swap + 1 });
 
   return (
@@ -130,7 +137,7 @@ export function Site() {
               </div>
               <div className="vcr-btns">
                 <button type="button" className="vbtn" onClick={() => step(-1)} aria-label={discover.previousLabel}>◀◀</button>
-                <button type="button" className="vbtn wide" aria-pressed={p.needle} onClick={() => setPlayer({ needle: !p.needle })}>{p.needle ? deck.needleUp : deck.needleDown}</button>
+                <button type="button" className="vbtn wide" aria-pressed={p.needle} onClick={() => setPlayer({ needle: !p.needle })}>{p.needle ? ui.vcr.pause : ui.vcr.play}</button>
                 <button type="button" className="vbtn" onClick={() => step(1)} aria-label={discover.nextLabel}>▶▶</button>
                 <button type="button" className="vbtn eject" onClick={() => setOpen(film)}>{spotlight.cta}</button>
               </div>
@@ -145,20 +152,28 @@ export function Site() {
         <Ticker />
 
         <section id="spotlight" className="wrap spot" aria-labelledby="spot-h">
-          <div className="polaroid" data-reveal>
-            <div className="poster"><PosterSvg film={spotlightFilm} title={false} /></div>
-            <div className="pcap">
-              <p className="eyebrow dark">{spotlight.label}</p>
+          <div className="spot-head" data-reveal>
+            <div>
+              <p className="eyebrow">{spotlight.label}</p>
               <h2 id="spot-h">{spotlight.title}</h2>
               <p className="stamp">{spotlight.genre} · {spotlight.runtimeMin} min · {spotlight.language}</p>
-              <button type="button" className="btn small" onClick={() => setOpen(spotlightFilm)}>{spotlight.cta}</button>
             </div>
+            <button type="button" className="btn small" onClick={() => setOpen(spotlightFilm)}>{spotlight.cta}</button>
           </div>
-          <div className="stage-col" data-reveal>
-            <div className="stage-slot sm" data-anchor="projector" aria-hidden="true" />
-            <p className="hint">{ui.projector}</p>
+          <div className="booth-grid" data-reveal>
+            <div className="booth-col">
+              <h3 className="shelf-title">{ui.shelf.title}</h3>
+              <div className="stage-slot booth" data-anchor="booth" aria-hidden="true" />
+              <p className="hint">{ui.shelf.hint}</p>
+              <ul className="reel-tags">
+                {films.map((f, i) => (
+                  <li key={f.id}><button type="button" aria-pressed={p.loaded === i} onClick={() => { if (p.loaded !== i) setPlayer({ loaded: i }); }}>{pad2(f.number)} · {f.title}</button></li>
+                ))}
+              </ul>
+              <p className="hint">{ui.projector}</p>
+            </div>
+            <ProjectorScreen onOpen={setOpen} />
           </div>
-          <div data-reveal><ProjectorScreen /></div>
         </section>
 
         <TapeViewer />

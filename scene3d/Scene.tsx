@@ -7,8 +7,9 @@ import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
 import { watchLayout } from './rects';
 import { CAM_Z, FOV, Slot, uiBlocked, useMetals } from './shared';
 import { preloadPosters } from './posters';
-import { Turntable } from './pieces/Turntable';
-import { Projector, Drum, RetroCamera, BigReel, Clapper } from './pieces/Props';
+import { Crt } from './pieces/Crt';
+import { Booth, BOOTH_K } from './pieces/Booth';
+import { Drum, RetroCamera, BigReel, Clapper } from './pieces/Props';
 import { Tape, TAPE_K } from './pieces/Tape';
 
 function Rig() {
@@ -34,8 +35,8 @@ function World() {
         <Lightformer form="rect" intensity={3} position={[0, -5, 3]} scale={[14, 2, 1]} rotation-x={-Math.PI / 2.4} color="#ff8ae0" />
       </Environment>
       <directionalLight position={[3, 5, 6]} intensity={0.6} />
-      <Slot id="player" k={0.5}>{() => <Turntable m={m} />}</Slot>
-      <Slot id="projector" k={0.29}>{() => <Projector m={m} />}</Slot>
+      <Slot id="player" k={0.27}>{() => <Crt m={m} />}</Slot>
+      <Slot id="booth" k={BOOTH_K}>{(a) => <Booth m={m} aspect={a} />}</Slot>
       <Slot id="drum" k={0.235}>{() => <Drum m={m} />}</Slot>
       <Slot id="camera" k={0.3}>{() => <RetroCamera m={m} />}</Slot>
       <Slot id="reel" k={0.36}>{() => <BigReel m={m} />}</Slot>

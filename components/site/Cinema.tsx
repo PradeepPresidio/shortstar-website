@@ -1,46 +1,44 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { films, pad2 } from '@/content/films';
+import { films, pad2, type Film } from '@/content/films';
 import { PosterSvg } from '@/lib/posterSvg';
 import { ui } from '@/content/site';
-import { player, setPlayer, usePlayer } from '@/scene3d/player';
+import { setPlayer, usePlayer } from '@/scene3d/player';
 
 const noMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** A retro screen the 3D projector throws light onto: 3-2-1 leader, then flickering sepia reels. */
-export function ProjectorScreen() {
+/** The CRT-style screen the projector throws onto: 3-2-1 leader, then flickering sepia previews of the loaded reel. Click it for the film menu. */
+export function ProjectorScreen({ onOpen }: { onOpen: (f: Film) => void }) {
   const p = usePlayer();
   const [mode, setMode] = useState<'idle' | 'count' | 'play'>('idle');
   const [n, setN] = useState(3);
-  const [i, setI] = useState(0);
-  const seen = useRef(p.project);
+  const [slide, setSlide] = useState(0);
+  const readySeen = useRef(p.ready);
+  const film = p.loaded === null ? null : films[p.loaded];
 
+  useEffect(() => { setMode('idle'); setSlide(0); }, [p.loaded]);
   useEffect(() => {
-    if (p.project === seen.current) return;
-    seen.current = p.project;
-    setMode((m) => (m === 'idle' ? 'count' : 'idle'));
-    setN(3); setI(0);
-  }, [p.project]);
-
+    if (p.ready === readySeen.current) return;
+    readySeen.current = p.ready;
+    if (p.loaded === null) return;
+    setN(3); setSlide(0); setMode('count');
+  }, [p.ready, p.loaded]);
   useEffect(() => { setPlayer({ projecting: mode !== 'idle' }); return () => setPlayer({ projecting: false }); }, [mode]);
-
   useEffect(() => {
     if (mode === 'count') {
       const t = setTimeout(() => (n > 1 ? setN(n - 1) : setMode('play')), 850);
       return () => clearTimeout(t);
     }
     if (mode === 'play') {
-      const t = setInterval(() => setI((x) => (x + 1) % films.length), noMotion() ? 2400 : 1300);
+      const t = setInterval(() => setSlide((x) => (x + 1) % 3), noMotion() ? 3200 : 2200);
       return () => clearInterval(t);
     }
   }, [mode, n]);
 
-  const toggle = () => setPlayer({ project: player().project + 1 });
-  const film = films[i];
   return (
     <div className="screen-wrap">
-      <div className="screen" data-mode={mode} aria-live="polite">
+      <button type="button" className="screen" data-mode={mode} disabled={mode === 'idle' || !film} onClick={() => film && onOpen(film)}>
         {mode === 'idle' && <div className="screen-idle"><span>{ui.screen.idle}</span></div>}
         {mode === 'count' && (
           <div className="leader" key={n}>
@@ -48,15 +46,25 @@ export function ProjectorScreen() {
             <b>{n}</b>
           </div>
         )}
-        {mode === 'play' && (
-          <div className="reel-frame" key={i}>
-            <PosterSvg film={film} title={false} />
+        {mode === 'play' && film && (
+          <div className="reel-frame" key={slide} data-slide={slide}>
+            {slide === 1 ? (
+              <div className="titlecard">
+                <span>{ui.screen.reel}</span>
+                <strong>{film.title}</strong>
+                <em>{film.genre} · {film.language} · {film.runtimeMin} min</em>
+              </div>
+            ) : (
+              <PosterSvg film={film} title={false} />
+            )}
             <span className="rl">{ui.screen.reel} {pad2(film.number)} · {film.title}</span>
           </div>
         )}
         <div className="screen-fx" aria-hidden="true" />
-      </div>
-      <button type="button" className="btn small" onClick={toggle} aria-pressed={mode !== 'idle'}>{mode === 'idle' ? ui.screen.play : ui.screen.stop}</button>
+        {film && mode !== 'idle' && <span className="sr">{film.title}</span>}
+      </button>
+      <p className="hint">{ui.screen.hint}</p>
+      <button type="button" className="btn small ghost" onClick={() => setPlayer({ loaded: null })} disabled={p.loaded === null}>{ui.screen.stop}</button>
     </div>
   );
 }

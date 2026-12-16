@@ -33,6 +33,8 @@ export function useMetals() {
       glass: new THREE.MeshStandardMaterial({ color: '#0b1620', metalness: 1, roughness: 0.02, envMapIntensity: 2.2 }),
       cyan: mk('#7fdcec', 0.12),
       red: mk('#ff4d5e', 0.25, 0.6),
+      plastic: new THREE.MeshStandardMaterial({ color: '#d9d2bf', metalness: 0.05, roughness: 0.5, envMapIntensity: 0.7 }),
+      bezel: new THREE.MeshStandardMaterial({ color: '#17181f', metalness: 0.2, roughness: 0.38, envMapIntensity: 0.9 }),
       tapeBase: mk('#2a2c3a', 0.22, 0.65),
     };
   }, []);

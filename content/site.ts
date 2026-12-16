@@ -288,14 +288,16 @@ export const palette = {
 
 /** Hints for the interactive 3D objects on the page. */
 export const ui = {
-  player: 'Drop the needle, drag the record to scratch, or pick another film.',
+  player: 'Press play on the VCR to run the previews, or tap the CRT screen.',
   drum: 'Drag the film drum to spin it. Tap a frame to open the film.',
-  projector: 'Tap the projector to roll the film, tap again to stop.',
-  screen: { idle: 'Press play to roll the reel', play: 'Roll film', stop: 'Cut', reel: 'Reel' },
+  projector: 'Tap the projector to unload the reel.',
+  screen: { idle: 'Pick a reel from the shelf', stop: 'Cut', reel: 'Now showing', hint: 'Click the screen to open the film menu.' },
+  shelf: { title: 'Recently added', hint: 'Pick a reel: it flies into the projector and plays on the screen.' },
   tape: { title: 'Tape viewer', rewind: 'Rewind', play: 'Play', pause: 'Pause', fast: 'Fast forward', hint: 'Tap the tape to pause or play. Drag it to scrub.' },
   camera: 'Press the red shutter button.',
   clapper: 'Tap the clapperboard. Action!',
   reel: 'Give the reel a spin.',
   playing: 'Now spinning',
+  vcr: { play: 'Play', pause: 'Pause' },
   frame: 'Frame',
 } as const;
