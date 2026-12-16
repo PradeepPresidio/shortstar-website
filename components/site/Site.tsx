@@ -8,6 +8,7 @@ import { PosterSvg } from '@/lib/posterSvg';
 import { ContactForm } from '@/components/form/ContactForm';
 import { setPlayer, usePlayer } from '@/scene3d/player';
 import { Wordmark } from './StarLogo';
+import { Bg } from './Bg';
 import { ProjectorScreen, TapeViewer } from './Cinema';
 
 const Scene = dynamic(() => import('@/scene3d/Scene'), { ssr: false });
@@ -94,6 +95,7 @@ export function Site() {
 
   return (
     <>
+      <Bg />
       <Scene />
       <header className="head">
         <a className="brand" href="#home" aria-label={site.homeAriaLabel}><Wordmark /></a>
@@ -160,19 +162,20 @@ export function Site() {
             </div>
             <button type="button" className="btn small" onClick={() => setOpen(spotlightFilm)}>{spotlight.cta}</button>
           </div>
-          <div className="booth-grid" data-reveal>
-            <div className="booth-col">
+          <div className="cinema" data-reveal>
+            <div className="stage-slot booth" data-anchor="booth" aria-hidden="true" />
+            <ProjectorScreen onOpen={setOpen} />
+          </div>
+          <div className="cinema-foot" data-reveal>
+            <div>
               <h3 className="shelf-title">{ui.shelf.title}</h3>
-              <div className="stage-slot booth" data-anchor="booth" aria-hidden="true" />
-              <p className="hint">{ui.shelf.hint}</p>
               <ul className="reel-tags">
                 {films.map((f, i) => (
                   <li key={f.id}><button type="button" aria-pressed={p.loaded === i} onClick={() => { if (p.loaded !== i) setPlayer({ loaded: i }); }}>{pad2(f.number)} · {f.title}</button></li>
                 ))}
               </ul>
-              <p className="hint">{ui.projector}</p>
             </div>
-            <ProjectorScreen onOpen={setOpen} />
+            <p className="hint left">{ui.shelf.hint}<br />{ui.projector}</p>
           </div>
         </section>
 

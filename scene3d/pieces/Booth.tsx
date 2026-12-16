@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import { films, pad2 } from '@/content/films';
-import { reducedMotion, type Metals } from '../shared';
+import { reducedMotion, useRect, type Metals } from '../shared';
 import { labelDisc, labelTexture } from '../posters';
 import { player, setPlayer } from '../player';
 import { Projector } from './Props';
@@ -24,10 +24,24 @@ export function Booth({ m, aspect }: { m: Metals; aspect: number }) {
   const rings = useRef<(THREE.Group | null)[]>([]);
   const st = useRef(films.map(() => ({ a: 0, hover: 0, arrived: false, spin: 0 })));
   const reduce = useMemo(() => reducedMotion(), []);
+  const lens = useRef<THREE.Group>(null);
+  const beam = useRef<THREE.Mesh>(null);
+  const br = useRect('booth'), sr = useRect('screen');
   const halfW = (aspect * 0.5) / BOOTH_K;
-  const f = Math.min(1, halfW / 3.3);
+  const unitPx = br ? br.h * BOOTH_K : 100;
+  // the HTML screen sits in the same row: where is its left edge / centre in booth units?
+  const beside = !!(br && sr && sr.left > br.left + br.w * 0.35 && sr.top + sr.h / 2 > br.top && sr.top + sr.h / 2 < br.top + br.h);
+  const sL = beside && br && sr ? (sr.left - (br.left + br.w / 2)) / unitPx : halfW - 0.4;
+  const sY = beside && br && sr ? (br.top + br.h / 2 - (sr.top + sr.h / 2)) / unitPx : 0;
+  const sH = beside && sr ? sr.h / unitPx : 1.6;
+  let f = Math.min(1, halfW / 3.3, (sL + halfW - 0.3) / 7.1);
+  f = Math.max(0.5, f);
   const shelfX = -halfW + 1.75 * f;
-  const projX = halfW - 1.95 * f;
+  const projX = Math.min(halfW - 1.95 * f, sL - 0.9 * f - 1.66 * f);
+  const beamMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffe2a8', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), []);
+  const beamGeo = useMemo(() => { const g = new THREE.ConeGeometry(1, 1, 64, 1, true); g.translate(0, -0.5, 0); return g; }, []);
+  useEffect(() => () => { beamMat.dispose(); beamGeo.dispose(); }, [beamMat, beamGeo]);
+  const bs = useRef({ on: 0, v: new THREE.Vector3() });
   const plaques = useMemo(() => films.map((fl) => new THREE.MeshBasicMaterial({
     map: labelTexture((c, w, h, fo) => {
       c.fillStyle = '#e9e1c8'; c.fillRect(0, 0, w, h);
@@ -71,7 +85,19 @@ export function Booth({ m, aspect }: { m: Metals; aspect: number }) {
       S.spin += ((flying ? 9 : S.a >= 0.995 && !reduce ? 3 : 0)) * d;
       const r = rings.current[i]; if (r) r.rotation.z = -S.spin;
     });
-    void state;
+    // light beam: from the lens to the screen's left edge, widening to cover its height
+    const bm = beam.current, ln = lens.current;
+    if (bm && ln) {
+      ln.getWorldPosition(bs.current.v); b.worldToLocal(bs.current.v);
+      const v = bs.current.v;
+      const dx = sL - v.x, dy = sY - v.y, L = Math.max(0.5, Math.hypot(dx, dy));
+      bm.position.copy(v); bm.rotation.set(0, 0, Math.atan2(dx, -dy));
+      bm.scale.set(Math.max(0.4, sH * 0.42), L, Math.max(0.4, sH * 0.42));
+      bs.current.on += ((P.projecting ? 1 : 0) - bs.current.on) * Math.min(1, d * 8);
+      const t = state.clock.elapsedTime;
+      beamMat.opacity = bs.current.on * (0.11 + (reduce ? 0 : Math.sin(t * 38) * 0.03 + Math.sin(t * 7) * 0.02));
+      bm.visible = bs.current.on > 0.01;
+    }
   });
 
   const over = (i: number) => (e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); st.current[i].hover = 1; document.body.style.cursor = 'pointer'; };
@@ -112,8 +138,9 @@ export function Booth({ m, aspect }: { m: Metals; aspect: number }) {
       ))}
       {/* projector */}
       <group position={[projX, -0.55 * f, 0]} scale={f * 0.95}>
-        <Projector m={m} mount={mount} />
+        <Projector m={m} mount={mount} lens={lens} />
       </group>
+      <mesh ref={beam} geometry={beamGeo} material={beamMat} visible={false} renderOrder={2} />
     </group>
   );
 }

@@ -13,22 +13,19 @@ const hand = () => { document.body.style.cursor = 'pointer'; };
 const unhand = () => { document.body.style.cursor = ''; };
 
 /* ------------------------------------------------------------------ projector: two spinning reels, a flickering beam */
-export function Projector({ m, mount }: { m: Metals; mount?: Ref<THREE.Group> }) {
+export function Projector({ m, mount, lens }: { m: Metals; mount?: Ref<THREE.Group>; lens?: Ref<THREE.Group> }) {
   const reel = useReelGeo();
-  const a = useRef<THREE.Group>(null), b = useRef<THREE.Group>(null), beam = useRef<THREE.Mesh>(null);
-  const s = useRef({ v: 0, on: 0.12 });
+  const a = useRef<THREE.Group>(null), b = useRef<THREE.Group>(null);
+  const s = useRef({ v: 0 });
   const reduce = useMemo(() => reducedMotion(), []);
-  const beamMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffe2a8', transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), []);
-  useEffect(() => () => beamMat.dispose(), [beamMat]);
   useFrame((st, dtRaw) => {
-    const d = Math.min(dtRaw, 0.05), S = s.current, t = st.clock.elapsedTime;
+    const d = Math.min(dtRaw, 0.05), S = s.current;
+    void st;
     S.v *= Math.exp(-d * 1.8);
     const w = (reduce ? 0 : 1.2) + S.v;
     if (a.current) a.current.rotation.z -= w * d;
     if (b.current) b.current.rotation.z -= w * d * 0.8;
-    S.on += ((player().projecting ? 1 : 0.12) - S.on) * Math.min(1, d * 8);
     S.v += player().projecting && !reduce ? d * 3 : 0;
-    beamMat.opacity = S.on * (0.14 + (reduce ? 0 : Math.sin(t * 38) * 0.03 + Math.sin(t * 7) * 0.02));
   });
   const toggle = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); s.current.v += 6; if (player().loaded !== null) setPlayer({ loaded: null }); };
   return (
@@ -46,8 +43,7 @@ export function Projector({ m, mount }: { m: Metals; mount?: Ref<THREE.Group> })
       <mesh position={[1.35, -0.02, 0]} rotation={[0, 0, Math.PI / 2]} material={m.steel}><cylinderGeometry args={[0.28, 0.34, 0.55, 32]} /></mesh>
       <mesh position={[1.68, -0.02, 0]} rotation={[0, 0, Math.PI / 2]} material={m.chrome}><cylinderGeometry args={[0.31, 0.31, 0.12, 32]} /></mesh>
       <mesh position={[1.75, -0.02, 0]} rotation={[0, 0, Math.PI / 2]} material={m.glass}><circleGeometry args={[0.25, 32]} /></mesh>
-      {/* beam */}
-      <mesh ref={beam} position={[3.3, -0.02, 0]} rotation={[0, 0, Math.PI / 2]} material={beamMat}><coneGeometry args={[0.8, 3.0, 48, 1, true]} /></mesh>
+      <group ref={lens} position={[1.82, -0.02, 0]} />
       {/* legs */}
       {[[-0.8, 0.45], [0.8, 0.45], [0, -0.5]].map(([x, z], i) => (
         <mesh key={i} position={[x * 0.8, -1.05, z * 0.7]} rotation={[z * 0.25, 0, -x * 0.2]} material={m.steel}><cylinderGeometry args={[0.04, 0.05, 1.3, 10]} /></mesh>

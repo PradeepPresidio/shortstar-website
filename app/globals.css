@@ -33,7 +33,7 @@ em { font-style: normal; color: var(--gold); }
 .stage-slot { position: relative; min-height: clamp(220px, 30vw, 380px); }
 .stage-slot.sm { min-height: clamp(200px, 24vw, 300px); }
 .stage-slot.tall { min-height: clamp(280px, 34vw, 440px); }
-.stage-slot.player { min-height: clamp(260px, 30vw, 400px); }
+.stage-slot.player { min-height: clamp(320px, 36vw, 500px); }
 
 .wrap { padding: clamp(28px, 5vh, 56px) var(--pad); max-width: 1240px; margin: 0 auto; }
 .eyebrow { margin: 0 0 14px; font: 600 0.75rem var(--f-mono); letter-spacing: 0.18em; color: var(--cyan); }
@@ -312,3 +312,88 @@ html, body { overflow-x: clip; }
 .booth-col .hint { margin-top: 30px; }
 .booth-col .reel-tags + .hint { margin-top: 12px; }
 .screen-wrap { max-width: 560px; width: 100%; margin-inline: auto; }
+
+/* hero: the CRT gets the room, the copy stays compact */
+.hero { grid-template-columns: minmax(0, 0.68fr) minmax(0, 1.32fr); gap: clamp(12px, 2.4vw, 36px); }
+.hero h1 { font-size: clamp(1.7rem, 2.9vw, 2.5rem); }
+.hero .eyebrow { font-size: 0.68rem; }
+.hero .lead { font-size: 0.92rem; line-height: 1.5; }
+.hero .chips { gap: 6px; } .hero .chips li { padding: 5px 10px; font-size: 0.74rem; }
+.hero .cta-row .btn { min-height: 42px; padding: 8px 18px; font-size: 0.9rem; }
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; gap: 8px; padding-top: 8px; }
+  .stage-slot.player { min-height: clamp(300px, 86vw, 440px); }
+  .hero h1 { font-size: clamp(1.6rem, 7vw, 2.1rem); }
+}
+@media (max-width: 520px) {
+  .vcr-slot { display: none; }
+  .vcr-face { grid-template-columns: 1fr; padding: 8px 10px 4px; }
+  .vcr-top { padding: 5px 10px; font-size: .62rem; } .vcr-top .hifi { display: none; }
+  .vcr-btns { padding: 4px 10px 6px; gap: 6px; }
+  .vbtn { min-height: 38px; padding: 4px 10px; font-size: .68rem; }
+  .vbtn.wide { flex: 1 1 90px; } .vbtn.eject { flex: 1 1 100%; margin-left: 0; }
+  .vcr .pick { padding: 2px 10px 10px; gap: 5px; } .vcr .pick button { min-width: 36px; height: 34px; }
+  .lcd { padding: 6px 10px; } .lcd strong { font-size: .95rem; }
+  .hint { font-size: .68rem; }
+}
+
+/* cinema row: shelf + projector (3D) on the left, the screen they feed on the right */
+.cinema { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.42fr); align-items: center; position: relative; margin-top: 4px; }
+.cinema > .stage-slot.booth { grid-column: 1 / -1; grid-row: 1; min-height: clamp(300px, 31vw, 400px); }
+.cinema > .screen-wrap { grid-column: 2; grid-row: 1; position: relative; z-index: 1; margin: 0; max-width: none; width: 100%; }
+.screen-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.screen-foot .hint { margin: 0; text-align: left; }
+.cinema-foot { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 6px; }
+.cinema-foot .hint { margin: 0; }
+.screen[data-mode='play'] { box-shadow: 0 0 0 2px #444a6e, 0 0 60px 8px rgba(255, 214, 150, 0.35), 0 16px 36px rgba(0,0,0,.55); }
+.screen[data-mode='play']::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at 0% 50%, rgba(255, 226, 168, 0.28), transparent 70%); mix-blend-mode: screen; }
+@media (max-width: 900px) {
+  .cinema { grid-template-columns: 1fr; gap: 14px; }
+  .cinema > .stage-slot.booth { grid-column: 1; grid-row: 1; min-height: clamp(260px, 62vw, 340px); }
+  .cinema > .screen-wrap { grid-column: 1; grid-row: 2; max-width: 520px; margin-inline: auto; }
+}
+
+/* ---------- page background options: html[data-bg='1'..'5'] ---------- */
+.bg { display: none; position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }
+.bg i, .bg canvas { position: absolute; display: none; }
+html[data-bg] .bg { display: block; }
+html[data-bg] body::before { display: none; }
+.bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, transparent 40%, rgba(0,0,0,.45) 100%); }
+
+/* 1 - Velvet curtain: a lit stage with red curtains at the edges and a spotlight from above */
+html[data-bg='1'] .bg { background: radial-gradient(ellipse 70% 60% at 50% -10%, rgba(255, 214, 150, .26), transparent 70%), linear-gradient(#0d0508, #07030a); }
+html[data-bg='1'] .bg i:nth-child(1), html[data-bg='1'] .bg i:nth-child(2) { display: block; top: 0; bottom: 0; width: clamp(40px, 13vw, 210px); background: repeating-linear-gradient(90deg, #5a1020 0 12px, #2c0711 12px 26px, #741626 26px 36px, #35091a 36px 50px); -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent); mask-image: linear-gradient(90deg, #000 55%, transparent); opacity: .9; }
+html[data-bg='1'] .bg i:nth-child(1) { left: 0; }
+html[data-bg='1'] .bg i:nth-child(2) { right: 0; transform: scaleX(-1); }
+html[data-bg='1'] .bg i:nth-child(3) { display: block; left: 50%; top: 0; width: min(90vw, 1100px); height: 100%; transform: translateX(-50%); background: linear-gradient(180deg, rgba(255, 232, 190, .13), transparent 80%); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); }
+html[data-bg='1'] .bg i:nth-child(4) { display: block; left: 0; right: 0; top: 0; height: 46px; background: radial-gradient(circle at 50% 0, #5a1020 0 22px, transparent 23px) 0 0 / 56px 46px repeat-x, linear-gradient(#3a0a16, #3a0a16) 0 0 / 100% 20px no-repeat; opacity: .85; }
+
+/* 2 - Darkroom: warm safelight, film grain, sprocket edges */
+html[data-bg='2'] .bg { background: radial-gradient(ellipse 90% 45% at 50% 115%, rgba(255, 110, 40, .2), transparent 70%), radial-gradient(ellipse 60% 40% at 15% 0%, rgba(255, 190, 120, .07), transparent), #08090c; }
+html[data-bg='2'] .bg i:nth-child(1) { display: block; inset: 0; opacity: .14; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>"); }
+html[data-bg='2'] .bg i:nth-child(2), html[data-bg='2'] .bg i:nth-child(3) { display: block; top: 0; bottom: 0; width: 44px; background: #15161d url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44'><rect x='12' y='12' width='20' height='20' rx='5' fill='%23050608'/></svg>") repeat-y; border-inline: 1px solid rgba(255, 255, 255, .06); }
+html[data-bg='2'] .bg i:nth-child(2) { left: 0; } html[data-bg='2'] .bg i:nth-child(3) { right: 0; }
+@media (max-width: 700px) { html[data-bg='2'] .bg i:nth-child(2), html[data-bg='2'] .bg i:nth-child(3) { width: 22px; background-size: 22px 22px; } }
+
+/* 3 - Drive-in night: twinkling stars, a low moon and a warm horizon */
+html[data-bg='3'] .bg { background: radial-gradient(ellipse 80% 30% at 50% 108%, rgba(255, 150, 80, .28), transparent 70%), linear-gradient(#03050d 0%, #0a1130 62%, #1a1840 100%); }
+html[data-bg='3'] .bg canvas { display: block; inset: 0; width: 100%; height: 100%; }
+html[data-bg='3'] .bg i:nth-child(1) { display: block; right: 9vw; top: 9vh; width: clamp(70px, 9vw, 130px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fffbe9, #e6d9a8 60%, #b7a877); box-shadow: 0 0 60px 14px rgba(255, 240, 190, .22); }
+html[data-bg='3'] .bg i:nth-child(2) { display: block; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(#000 0 0) bottom / 100% 26px no-repeat, linear-gradient(90deg, #05060c 0 6%, transparent 6% 9%, #05060c 9% 18%, transparent 18% 22%, #05060c 22% 40%, transparent 40% 44%, #05060c 44% 58%, transparent 58% 61%, #05060c 61% 80%, transparent 80% 84%, #05060c 84%) bottom / 100% 58px no-repeat; opacity: .8; clip-path: polygon(0 40%, 6% 20%, 12% 45%, 18% 15%, 26% 50%, 34% 25%, 42% 48%, 50% 12%, 58% 46%, 66% 22%, 74% 50%, 82% 18%, 90% 44%, 100% 24%, 100% 100%, 0 100%); }
+
+/* 4 - Storyboard: a cyan drafting grid with frame corner marks */
+html[data-bg='4'] .bg { background: linear-gradient(rgba(110, 231, 238, .075) 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(90deg, rgba(110, 231, 238, .075) 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(rgba(110, 231, 238, .14) 1px, transparent 1px) 0 0 / 240px 240px, linear-gradient(90deg, rgba(110, 231, 238, .14) 1px, transparent 1px) 0 0 / 240px 240px, radial-gradient(ellipse at 50% 0, #11204a, #080d1c 70%); }
+html[data-bg='4'] .bg i:nth-child(1) { display: block; inset: 16px; --c: rgba(255, 197, 107, .7); background: linear-gradient(var(--c), var(--c)) 0 0 / 34px 2px no-repeat, linear-gradient(var(--c), var(--c)) 0 0 / 2px 34px no-repeat, linear-gradient(var(--c), var(--c)) 100% 0 / 34px 2px no-repeat, linear-gradient(var(--c), var(--c)) 100% 0 / 2px 34px no-repeat, linear-gradient(var(--c), var(--c)) 0 100% / 34px 2px no-repeat, linear-gradient(var(--c), var(--c)) 0 100% / 2px 34px no-repeat, linear-gradient(var(--c), var(--c)) 100% 100% / 34px 2px no-repeat, linear-gradient(var(--c), var(--c)) 100% 100% / 2px 34px no-repeat; }
+html[data-bg='4'] .bg i:nth-child(2) { display: block; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px; border: 1px solid rgba(110, 231, 238, .22); border-radius: 50%; box-shadow: 0 0 0 28px rgba(110, 231, 238, .04), 0 0 0 1px rgba(110, 231, 238, .12) inset; }
+html[data-bg='4'] .bg i:nth-child(2)::before, html[data-bg='4'] .bg i:nth-child(2)::after { content: ''; position: absolute; background: rgba(110, 231, 238, .3); }
+html[data-bg='4'] .bg i:nth-child(2)::before { left: -40px; right: -40px; top: 50%; height: 1px; } html[data-bg='4'] .bg i:nth-child(2)::after { top: -40px; bottom: -40px; left: 50%; width: 1px; }
+
+/* 5 - Synthwave VHS: striped sun, scrolling neon floor, scanlines */
+html[data-bg='5'] .bg { background: linear-gradient(#10032a 0%, #3b0b52 45%, #b0386e 66%, #ff7a59 72%, #1a0733 72.1%, #0d0420 100%); }
+html[data-bg='5'] .bg i:nth-child(1) { display: block; left: 50%; bottom: 28vh; width: min(46vw, 420px); aspect-ratio: 1; transform: translate(-50%, 36%); border-radius: 50%; background: linear-gradient(#ffd66e, #ff3d81); -webkit-mask: linear-gradient(#000, #000) top / 100% 52% no-repeat, repeating-linear-gradient(180deg, #000 0 9px, transparent 9px 16px) bottom / 100% 48% no-repeat; mask: linear-gradient(#000, #000) top / 100% 52% no-repeat, repeating-linear-gradient(180deg, #000 0 9px, transparent 9px 16px) bottom / 100% 48% no-repeat; opacity: .9; }
+html[data-bg='5'] .bg i:nth-child(2) { display: block; left: -50%; right: -50%; bottom: 0; height: 28vh; overflow: hidden; }
+html[data-bg='5'] .bg i:nth-child(2)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 320%; transform-origin: 50% 0; transform: perspective(240px) rotateX(64deg); background: linear-gradient(rgba(255, 70, 190, .65) 2px, transparent 2px) 0 0 / 70px 70px, linear-gradient(90deg, rgba(110, 231, 238, .5) 2px, transparent 2px) 0 0 / 70px 70px; animation: floor 2.4s linear infinite; }
+@keyframes floor { to { transform: perspective(240px) rotateX(64deg) translateY(70px); } }
+html[data-bg='5'] .bg i:nth-child(3) { display: block; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px); }
+@media (prefers-reduced-motion: reduce) { html[data-bg='5'] .bg i:nth-child(2)::before { animation: none; } }
+html[data-bg] .bg::after { background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,.28) 20%, rgba(0,0,0,.5) 100%); }

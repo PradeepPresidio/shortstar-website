@@ -38,7 +38,7 @@ export function ProjectorScreen({ onOpen }: { onOpen: (f: Film) => void }) {
 
   return (
     <div className="screen-wrap">
-      <button type="button" className="screen" data-mode={mode} disabled={mode === 'idle' || !film} onClick={() => film && onOpen(film)}>
+      <button type="button" className="screen" data-anchor="screen" data-mode={mode} disabled={mode === 'idle' || !film} onClick={() => film && onOpen(film)}>
         {mode === 'idle' && <div className="screen-idle"><span>{ui.screen.idle}</span></div>}
         {mode === 'count' && (
           <div className="leader" key={n}>
@@ -63,8 +63,10 @@ export function ProjectorScreen({ onOpen }: { onOpen: (f: Film) => void }) {
         <div className="screen-fx" aria-hidden="true" />
         {film && mode !== 'idle' && <span className="sr">{film.title}</span>}
       </button>
-      <p className="hint">{ui.screen.hint}</p>
-      <button type="button" className="btn small ghost" onClick={() => setPlayer({ loaded: null })} disabled={p.loaded === null}>{ui.screen.stop}</button>
+      <div className="screen-foot">
+        <p className="hint left">{ui.screen.hint}</p>
+        <button type="button" className="btn small ghost" onClick={() => setPlayer({ loaded: null })} disabled={p.loaded === null}>{ui.screen.stop}</button>
+      </div>
     </div>
   );
 }

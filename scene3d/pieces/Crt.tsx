@@ -9,13 +9,15 @@ import { reducedMotion, type Metals } from '../shared';
 import { posterTexture } from '../posters';
 import { player, setPlayer } from '../player';
 
-const W = 512, H = 384;
+const W = 560, H = 400;
+const SW = 3.3, SH = 2.36;
+const CR = 54;
 const BARS = ['#c8c8c8', '#c8c800', '#00c8c8', '#00c800', '#c800c8', '#c80000', '#0000c8'];
 
 function overlayCanvas() {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
-  x.fillStyle = 'rgba(0,0,0,0.22)';
+  x.fillStyle = 'rgba(0,0,0,0.2)';
   for (let y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
   const g = x.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.65)');
@@ -36,11 +38,11 @@ export function Crt({ m }: { m: Metals }) {
   }, []);
   const S = useRef({ t: 0, last: -1, idx: -1, swapSeen: 0, burst: 0, ka: 0, kb: 0, kaT: 0, kbT: 0 });
   const geo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(2.3, 1.76, 64, 48);
+    const g = new THREE.PlaneGeometry(SW, SH, 72, 52);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i) / 1.15, y = p.getY(i) / 0.88;
-      p.setZ(i, 0.2 * (1 - (x * x + y * y) / 2.2));
+      const x = p.getX(i) / (SW / 2), y = p.getY(i) / (SH / 2);
+      p.setZ(i, 0.16 * (1 - (x * x + y * y) / 2.2));
     }
     g.computeVertexNormals();
     return g;
@@ -51,14 +53,19 @@ export function Crt({ m }: { m: Metals }) {
       if (ccw) { s.moveTo(x0 + r, y0); s.lineTo(x1 - r, y0); s.quadraticCurveTo(x1, y0, x1, y0 + r); s.lineTo(x1, y1 - r); s.quadraticCurveTo(x1, y1, x1 - r, y1); s.lineTo(x0 + r, y1); s.quadraticCurveTo(x0, y1, x0, y1 - r); s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0); }
       else { s.moveTo(x0 + r, y0); s.quadraticCurveTo(x0, y0, x0, y0 + r); s.lineTo(x0, y1 - r); s.quadraticCurveTo(x0, y1, x0 + r, y1); s.lineTo(x1 - r, y1); s.quadraticCurveTo(x1, y1, x1, y1 - r); s.lineTo(x1, y0 + r); s.quadraticCurveTo(x1, y0, x1 - r, y0); }
     };
-    const s = new THREE.Shape(); rr(s, 2.74, 2.2, 0.34, true);
-    const h = new THREE.Path(); rr(h, 2.3, 1.76, 0.24, false); s.holes.push(h);
-    return new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.045, bevelSegments: 8, curveSegments: 28 });
+    const s = new THREE.Shape(); rr(s, SW + 0.12, SH + 0.12, 0.3, true);
+    const h = new THREE.Path(); rr(h, SW - 0.02, SH - 0.02, 0.26, false); s.holes.push(h);
+    return new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 8, curveSegments: 28 });
   }, []);
-  const screenMat = useMemo(() => new THREE.MeshBasicMaterial({ map: screen.tex, toneMapped: false }), [screen]);
-  const glassMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 1, roughness: 0.04, transparent: true, opacity: 0.1, envMapIntensity: 2.4, depthWrite: false }), []);
+  const screenMat = useMemo(() => new THREE.MeshBasicMaterial({ map: screen.tex, toneMapped: false, transparent: true, alphaTest: 0.5 }), [screen]);
+  const mask = useMemo(() => {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d')!; x.fillStyle = '#fff'; x.beginPath(); x.roundRect(0, 0, W, H, CR); x.fill();
+    return new THREE.CanvasTexture(cv);
+  }, []);
+  const glassMat = useMemo(() => new THREE.MeshStandardMaterial({ map: mask, color: '#ffffff', metalness: 1, roughness: 0.04, transparent: true, opacity: 0.1, envMapIntensity: 2.4, depthWrite: false }), [mask]);
   const led = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ff3b3b', toneMapped: false }), []);
-  useEffect(() => () => { geo.dispose(); frame.dispose(); screen.tex.dispose(); screenMat.dispose(); glassMat.dispose(); led.dispose(); }, [geo, frame, screen, screenMat, glassMat, led]);
+  useEffect(() => () => { geo.dispose(); mask.dispose(); frame.dispose(); screen.tex.dispose(); screenMat.dispose(); glassMat.dispose(); led.dispose(); }, [geo, mask, frame, screen, screenMat, glassMat, led]);
 
   useFrame((st, dtRaw) => {
     const d = Math.min(dtRaw, 0.05), s = S.current, P = player(), t = st.clock.elapsedTime;
@@ -70,8 +77,8 @@ export function Crt({ m }: { m: Metals }) {
     if (ears.current && !reduce) ears.current.rotation.z = Math.sin(t * 0.9) * 0.04;
     led.color.set(P.needle ? '#42ff6b' : '#ff3b3b');
     s.ka += (s.kaT - s.ka) * Math.min(1, d * 12); s.kb += (s.kbT - s.kb) * Math.min(1, d * 12);
-    if (knobA.current) knobA.current.rotation.y = s.ka;
-    if (knobB.current) knobB.current.rotation.y = s.kb;
+    if (knobA.current) knobA.current.rotation.z = -s.ka;
+    if (knobB.current) knobB.current.rotation.z = -s.kb;
     if (P.swap !== s.swapSeen) { s.swapSeen = P.swap; s.burst = 1; }
     s.burst = Math.max(0, s.burst - d * 2.2);
     if (t - s.last < 1 / 22) return;
@@ -92,39 +99,39 @@ export function Crt({ m }: { m: Metals }) {
 
   return (
     <group ref={root}>
-      <group position={[0, -0.15, 0]}>
+      <group position={[0, -0.55, 0]}>
         {/* cabinet */}
-        <RoundedBox args={[3.5, 2.95, 0.62]} radius={0.2} smoothness={12} material={m.plastic} position={[0, 0, 0]} />
-        <RoundedBox args={[3.46, 0.1, 0.64]} radius={0.04} smoothness={6} material={m.steel} position={[0, -1.1, 0.0]} />
-        <RoundedBox args={[2.8, 2.35, 0.9]} radius={0.28} smoothness={12} material={m.plastic} position={[0, 0.05, -0.7]} />
+        <RoundedBox args={[3.72, 3.1, 0.62]} radius={0.2} smoothness={12} material={m.plastic} position={[0, 0, 0]} />
+        <RoundedBox args={[3.68, 0.06, 0.64]} radius={0.03} smoothness={6} material={m.steel} position={[0, -0.93, 0.0]} />
+        <RoundedBox args={[3.0, 2.5, 0.9]} radius={0.28} smoothness={12} material={m.plastic} position={[0, 0.05, -0.7]} />
         <RoundedBox args={[1.9, 1.6, 0.8]} radius={0.3} smoothness={12} material={m.plastic} position={[0, 0.0, -1.35]} />
-        {[-0.6, -0.3, 0, 0.3, 0.6].map((x) => (<mesh key={x} position={[x, 1.24, -0.7]} material={m.steel}><boxGeometry args={[0.1, 0.03, 0.6]} /></mesh>))}
+        {[-0.6, -0.3, 0, 0.3, 0.6].map((x) => (<mesh key={x} position={[x, 1.32, -0.7]} material={m.steel}><boxGeometry args={[0.1, 0.03, 0.6]} /></mesh>))}
         {/* screen surround */}
         <group position={[0, 0.3, 0.3]}>
           <mesh geometry={frame} material={m.bezel} position={[0, 0, -0.02]} />
           <mesh position={[0, 0, 0.06]} geometry={geo} material={screenMat} />
           <mesh position={[0, 0, 0.065]} geometry={geo} material={glassMat} />
-          <mesh position={[0, 0, 0.1]} onClick={toggle} onPointerOver={on} onPointerOut={off} visible={false}><planeGeometry args={[2.4, 1.85]} /><meshBasicMaterial /></mesh>
+          <mesh position={[0, 0, 0.1]} onClick={toggle} onPointerOver={on} onPointerOut={off} visible={false}><planeGeometry args={[SW, SH]} /><meshBasicMaterial /></mesh>
         </group>
         {/* lower control strip */}
-        <group position={[0, -0.98, 0.33]}>
-          {Array.from({ length: 12 }, (_, i) => (<mesh key={i} position={[-1.35 + i * 0.07, 0, 0]} material={m.bezel}><boxGeometry args={[0.03, 0.3, 0.02]} /></mesh>))}
+        <group position={[0, -1.24, 0.33]}>
+          {Array.from({ length: 12 }, (_, i) => (<mesh key={i} position={[-1.5 + i * 0.07, 0, 0]} material={m.bezel}><boxGeometry args={[0.03, 0.3, 0.02]} /></mesh>))}
           <RoundedBox args={[0.9, 0.2, 0.04]} radius={0.03} smoothness={6} material={m.gold} position={[0, 0.02, 0]} />
-          <mesh position={[0.62, 0.0, 0.0]} material={led}><sphereGeometry args={[0.04, 32, 16]} /></mesh>
-          <group position={[0.95, 0, 0]} ref={knobA}>
+          <mesh position={[0.7, 0.0, 0.0]} material={led}><sphereGeometry args={[0.04, 32, 16]} /></mesh>
+          <group position={[1.15, 0, 0]} ref={knobA}>
             <mesh rotation={[Math.PI / 2, 0, 0]} material={m.chrome} onClick={(e) => step(-1, e)} onPointerOver={on} onPointerOut={off}><cylinderGeometry args={[0.15, 0.17, 0.12, 96]} /></mesh>
             <mesh position={[0, 0.12, 0.07]} material={m.dark}><boxGeometry args={[0.025, 0.1, 0.02]} /></mesh>
           </group>
-          <group position={[1.4, 0, 0]} ref={knobB}>
+          <group position={[1.58, 0, 0]} ref={knobB}>
             <mesh rotation={[Math.PI / 2, 0, 0]} material={m.chrome} onClick={(e) => step(1, e)} onPointerOver={on} onPointerOut={off}><cylinderGeometry args={[0.15, 0.17, 0.12, 96]} /></mesh>
             <mesh position={[0, 0.12, 0.07]} material={m.dark}><boxGeometry args={[0.025, 0.1, 0.02]} /></mesh>
           </group>
         </group>
         {/* stand */}
-        <mesh position={[0, -1.56, -0.3]} material={m.gun}><cylinderGeometry args={[0.28, 0.34, 0.2, 96]} /></mesh>
-        <mesh position={[0, -1.7, -0.3]} material={m.bezel}><cylinderGeometry args={[1.0, 1.1, 0.1, 128]} /></mesh>
+        <mesh position={[0, -1.66, -0.3]} material={m.gun}><cylinderGeometry args={[0.28, 0.34, 0.2, 96]} /></mesh>
+        <mesh position={[0, -1.8, -0.3]} material={m.bezel}><cylinderGeometry args={[1.0, 1.1, 0.1, 128]} /></mesh>
         {/* rabbit ears */}
-        <group ref={ears} position={[0, 1.55, -0.5]}>
+        <group ref={ears} position={[0, 1.55, -0.4]}>
           <mesh material={m.chrome}><sphereGeometry args={[0.2, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
           {[-1, 1].map((d) => (
             <group key={d} rotation={[0, 0, -d * 0.62]}>
@@ -140,6 +147,9 @@ export function Crt({ m }: { m: Metals }) {
 
 function draw(c: CanvasRenderingContext2D, cv: HTMLCanvasElement, over: HTMLCanvasElement, t: number, playing: boolean, idx: number, burst: number, reduce: boolean) {
   const film = films[idx];
+  c.clearRect(0, 0, W, H);
+  c.save();
+  c.beginPath(); c.roundRect(0, 0, W, H, CR); c.clip();
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
   if (!playing) {
@@ -154,18 +164,18 @@ function draw(c: CanvasRenderingContext2D, cv: HTMLCanvasElement, over: HTMLCanv
   } else {
     const img = posterTexture(film.id).image as HTMLCanvasElement;
     const zoom = 1 + 0.16 * (0.5 + 0.5 * Math.sin(t * 0.35));
-    const sw = img.width / zoom, sh = (sw * 3) / 4;
+    const sw = img.width / zoom, sh = (sw * H) / W;
     const sy = (img.height - sh) * (0.5 + 0.5 * Math.sin(t * 0.3));
     const sx = (img.width - sw) / 2;
     c.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
     if (!reduce) { c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.22; c.drawImage(cv, 4, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     c.fillStyle = 'rgba(0,0,0,0.62)'; c.fillRect(0, H - 92, W, 92);
-    c.fillStyle = '#ffd08a'; c.font = '700 34px "Unbounded", sans-serif'; c.fillText(film.title.slice(0, 22), 22, H - 50);
+    c.fillStyle = '#ffd08a'; c.font = '700 34px "Unbounded", sans-serif'; c.fillText(film.title.slice(0, 22), 40, H - 56);
     c.fillStyle = '#8be99a'; c.font = '500 20px "JetBrains Mono", monospace';
-    c.fillText(`${film.genre.toUpperCase()} · ${film.runtimeMin} MIN`, 22, H - 18);
+    c.fillText(`${film.genre.toUpperCase()} · ${film.runtimeMin} MIN`, 40, H - 26);
     c.fillStyle = Math.floor(t * 1.6) % 2 || reduce ? '#7dff8a' : 'rgba(125,255,138,0)'; c.font = '700 24px "JetBrains Mono", monospace';
-    c.fillText('▶ PLAY', 20, 36);
-    c.fillStyle = '#7dff8a'; c.textAlign = 'right'; c.fillText(`CH ${pad2(film.number)}`, W - 20, 36); c.textAlign = 'left';
+    c.fillText('▶ PLAY', 44, 58);
+    c.fillStyle = '#7dff8a'; c.textAlign = 'right'; c.fillText(`CH ${pad2(film.number)}`, W - 44, 58); c.textAlign = 'left';
     if (!reduce) {
       // tape-tracking noise: a rolling band that tears the picture sideways
       const y = (t * 70) % (H + 80) - 40;
@@ -181,4 +191,5 @@ function draw(c: CanvasRenderingContext2D, cv: HTMLCanvasElement, over: HTMLCanv
     c.fillRect((Math.random() * W) | 0, (Math.random() * H) | 0, 3 + ((Math.random() * 22) | 0) * (burst > 0.2 ? 1 : 0), 1 + ((Math.random() * 2) | 0));
   }
   c.drawImage(over, 0, 0);
+  c.restore();
 }
